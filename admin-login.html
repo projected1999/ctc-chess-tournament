@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <title>لوحة تحكم الأدمن - بطولة الشطرنج | كلية تقنيات الحاسوب</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <!-- خط عربي -->
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg: #020617;
+      --card: rgba(15,23,42,0.96);
+      --gold: #facc6b;
+      --gold-soft: rgba(250,204,107,0.16);
+      --gold-strong: #ffe9a9;
+      --blue: #38bdf8;
+      --muted: #9ca3af;
+      --text: #f9fafb;
+      --error: #fb7185;
+      --success: #4ade80;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "Cairo", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    html, body {
+      height: 100%;
+    }
+
+    body {
+      background:
+        radial-gradient(circle at top, #020617 0, #020617 45%, #000 100%);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    /* ===== خلفية ديناميكية ===== */
+
+    .bg-overlay {
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(circle at 10% 0%, rgba(250,204,107,0.22), transparent 60%),
+        radial-gradient(circle at 90% 100%, rgba(56,189,248,0.20), transparent 60%);
+      opacity: 0.95;
+      filter: blur(42px);
+      z-index: -3;
+      pointer-events: none;
+      animation: bgPulse 18s ease-in-out infinite alternate;
+    }
+
+    @keyframes bgPulse {
+      0%   { transform: scale(1); }
+      100% { transform: scale(1.08) translate3d(-16px,-10px,0); }
+    }
+
+    .chess-grid {
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(45deg, rgba(148,163,184,0.07) 25%, transparent 25%),
+        linear-gradient(-45deg, rgba(148,163,184,0.07) 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, rgba(148,163,184,0.07) 75%),
+        linear-gradient(-45deg, transparent 75%, rgba(148,163,184,0.07) 75%);
+      background-size: 80px 80px;
+      opacity: 0.07;
+      transform: perspective(900px) rotateX(55deg) scale(1.45);
+      animation: gridSpin 36s linear infinite;
+      z-index: -4;
+      pointer-events: none;
+    }
+
+    @keyframes gridSpin {
+      from { transform: perspective(900px) rotateX(55deg) rotateZ(0deg) scale(1.45); }
+      to   { transform: perspective(900px) rotateX(55deg) rotateZ(360deg) scale(1.45); }
+    }
+
+    .pieces-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: -2;
+    }
+
+    .piece {
+      position: absolute;
+      font-size: 70px;
+      color: var(--gold-strong);
+      opacity: 0.18;
+      text-shadow: 0 0 24px rgba(250,204,107,0.9);
+      animation: softFloat 14s ease-in-out infinite;
+    }
+
+    .piece.p1 { top: 12%; left: 8%;  animation-delay: 0s; }
+    .piece.p2 { top: 18%; right: 9%; animation-delay: 2.4s; }
+    .piece.p3 { bottom: 13%; left: 10%; animation-delay: 4.8s; }
+    .piece.p4 { bottom: 9%; right: 10%; animation-delay: 7.2s; }
+
+    @keyframes softFloat {
+      0%   { transform: translate3d(0,0,0) scale(1); }
+      50%  { transform: translate3d(0,-18px,0) scale(1.05); }
+      100% { transform: translate3d(0,0,0) scale(1); }
+    }
+
+    /* ===== الهيدر ===== */
+
+    header {
+      padding: 14px 18px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: relative;
+      z-index: 5;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-logo-mini {
+      width: 38px;
+      height: 38px;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid rgba(250,204,107,0.75);
+      box-shadow: 0 0 18px rgba(250,204,107,0.9);
+      background: radial-gradient(circle at 30% 0, #f9fafb, #e5e7eb);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .brand-logo-mini img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .brand-text span:first-child {
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .brand-text span:last-child {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .header-pill {
+      font-size: 11px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      border: 1px solid rgba(148,163,184,0.85);
+      background: rgba(15,23,42,0.96);
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .header-pill-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: radial-gradient(circle, var(--gold-strong), var(--gold));
+      box-shadow: 0 0 10px rgba(250,204,107,0.9);
+      animation: dotPulse 2.2s ease-in-out infinite;
+    }
+
+    @keyframes dotPulse {
+      0%, 100% { transform: scale(1);   opacity: 1; }
+      50%      { transform: scale(1.4); opacity: 0.65; }
+    }
+
+    @media (max-width: 900px) {
+      header {
+        padding-inline: 12px;
+      }
+    }
+
+    /* ===== المحتوى ===== */
+
+    main {
+      flex: 1;
+      display: flex;
+      justify-content: center;
+      padding: 16px;
+      position: relative;
+      z-index: 5;
+    }
+
+    .layout {
+      width: 100%;
+      max-width: 960px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+      gap: 22px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 900px) {
+      .layout {
+        grid-template-columns: minmax(0,1fr);
+      }
+    }
+
+    /* ===== بطاقة المعلومات (يسار) ===== */
+
+    .info-card {
+      border-radius: 24px;
+      padding: 20px 20px 18px;
+      background:
+        radial-gradient(circle at 0 0, rgba(250,204,107,0.24), transparent 60%),
+        linear-gradient(135deg, rgba(15,23,42,0.98), rgba(15,23,42,0.96));
+      border: 1px solid rgba(148,163,184,0.9);
+      box-shadow:
+        0 22px 60px rgba(0,0,0,0.96),
+        0 0 0 1px rgba(15,23,42,0.9);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .info-card::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 50% 0, rgba(255,255,255,0.1), transparent 60%);
+      opacity: 0.5;
+      pointer-events: none;
+    }
+
+    .info-inner {
+      position: relative;
+      z-index: 1;
+    }
+
+    .info-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .badge-admin {
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(250,204,107,0.85);
+      background: rgba(15,23,42,0.98);
+      color: var(--gold-strong);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .badge-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: radial-gradient(circle, var(--gold-strong), var(--gold));
+      box-shadow: 0 0 10px rgba(250,204,107,0.9);
+    }
+
+    .info-title h1 {
+      font-size: clamp(22px, 3vw, 28px);
+      font-weight: 900;
+      background: linear-gradient(120deg, var(--gold-strong), #e5e7eb);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .info-text {
+      font-size: 13px;
+      color: #d1d5db;
+      line-height: 1.8;
+      margin-bottom: 12px;
+    }
+
+    .info-text strong {
+      color: var(--gold-strong);
+    }
+
+    .info-list {
+      list-style: none;
+      font-size: 12px;
+      color: #e5e7eb;
+      display: grid;
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+
+    .info-list li::before {
+      content: "♝";
+      margin-left: 5px;
+      color: var(--gold);
+      font-size: 13px;
+    }
+
+    .steps-strip {
+      padding: 8px 10px;
+      border-radius: 16px;
+      background: rgba(15,23,42,0.96);
+      border: 1px solid rgba(148,163,184,0.9);
+      font-size: 11px;
+      color: #e5e7eb;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 16px;
+    }
+
+    .step {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .step span.icon {
+      font-size: 13px;
+      color: var(--gold);
+    }
+
+    /* ===== بطاقة تسجيل الدخول ===== */
+
+    .login-card {
+      border-radius: 24px;
+      padding: 20px 20px 18px;
+      background:
+        radial-gradient(circle at 100% 0, rgba(56,189,248,0.22), transparent 60%),
+        linear-gradient(145deg, rgba(15,23,42,0.99), rgba(12,10,24,0.99));
+      border: 1px solid rgba(148,163,184,0.9);
+      box-shadow:
+        0 22px 60px rgba(0,0,0,0.96),
+        0 0 0 1px rgba(31,41,55,0.9);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .login-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 50% 0, rgba(255,255,255,0.06), transparent 60%);
+      pointer-events: none;
+    }
+
+    .login-inner {
+      position: relative;
+      z-index: 1;
+    }
+
+    .login-header {
+      margin-bottom: 12px;
+    }
+
+    .login-header-title {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .login-header-title h2 {
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .login-header-title span {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .login-sub {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .shield-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      border: 1px solid rgba(250,204,107,0.8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(15,23,42,0.98);
+      box-shadow: 0 0 15px rgba(250,204,107,0.7);
+      font-size: 15px;
+      color: var(--gold-strong);
+    }
+
+    .fields {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .field label {
+      font-size: 12px;
+      margin-bottom: 3px;
+      color: #e5e7eb;
+    }
+
+    .hint {
+      font-size: 10px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .input-wrap {
+      position: relative;
+    }
+
+    .input-wrap::before {
+      content: attr(data-icon);
+      position: absolute;
+      left: 11px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 13px;
+      color: rgba(148,163,184,0.9);
+      pointer-events: none;
+    }
+
+    input {
+      width: 100%;
+      padding: 9px 12px;
+      padding-left: 30px;
+      border-radius: 11px;
+      border: 1px solid rgba(148,163,184,0.9);
+      background: rgba(15,23,42,0.96);
+      color: #f9fafb;
+      font-size: 13px;
+      outline: none;
+      transition: border 0.2s ease, box-shadow 0.2s ease, transform 0.12s ease;
+    }
+
+    input::placeholder {
+      color: #6b7280;
+      font-size: 12px;
+    }
+
+    input:focus {
+      border-color: var(--gold);
+      box-shadow:
+        0 0 0 1px rgba(250,204,107,0.75),
+        0 0 20px rgba(250,204,107,0.5);
+      transform: translateY(-1px);
+    }
+
+    .meta-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 6px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .meta-row span.key-hint {
+      font-family: monospace;
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(15,23,42,0.96);
+      border: 1px solid rgba(148,163,184,0.9);
+    }
+
+    .caps-warning {
+      display: none;
+      margin-top: 4px;
+      font-size: 10px;
+      color: var(--error);
+    }
+
+    .buttons {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 999px;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      outline: none;
+      transition: transform 0.12s ease, box-shadow 0.2s ease, background 0.2s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn-primary {
+      background: radial-gradient(circle at 0 0, var(--gold), #fbbf24);
+      color: #111827;
+      box-shadow:
+        0 16px 36px rgba(250,204,107,0.6),
+        0 0 0 1px rgba(161,98,7,0.8);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      box-shadow:
+        0 20px 42px rgba(250,204,107,0.7),
+        0 0 0 1px rgba(161,98,7,0.85);
+      transform: translateY(-2px);
+    }
+
+    .btn-primary.btn-press {
+      animation: btnPress 0.18s ease-out;
+    }
+
+    @keyframes btnPress {
+      0%   { transform: scale(1);   box-shadow: 0 16px 36px rgba(250,204,107,0.6); }
+      50%  { transform: scale(0.96) translateY(1px); box-shadow: 0 8px 20px rgba(250,204,107,0.5); }
+      100% { transform: scale(1);   box-shadow: 0 16px 36px rgba(250,204,107,0.6); }
+    }
+
+    .btn-secondary {
+      background: rgba(15,23,42,0.98);
+      color: var(--text);
+      border: 1px solid rgba(148,163,184,0.9);
+      font-size: 12px;
+    }
+
+    .btn-secondary:hover {
+      background: rgba(15,23,42,1);
+      box-shadow:
+        0 12px 30px rgba(15,23,42,0.9),
+        0 0 0 1px rgba(148,163,184,0.9);
+      transform: translateY(-1px);
+    }
+
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+
+    .login-card.shake {
+      animation: shake 0.2s ease-in-out 0s 2;
+    }
+
+    @keyframes shake {
+      0%   { transform: translateX(0); }
+      25%  { transform: translateX(-5px); }
+      50%  { transform: translateX(5px); }
+      75%  { transform: translateX(-3px); }
+      100% { transform: translateX(0); }
+    }
+
+    .helper {
+      margin-top: 6px;
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.6;
+      text-align: right;
+    }
+
+    @media (max-width: 600px) {
+      .info-card, .login-card {
+        padding: 18px 16px 18px;
+      }
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(120%);
+      background: rgba(15,23,42,0.98);
+      border-radius: 999px;
+      padding: 9px 18px;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow:
+        0 18px 40px rgba(0,0,0,0.96),
+        0 0 0 1px rgba(148,163,184,0.85);
+      border: 1px solid rgba(148,163,184,0.95);
+      opacity: 0;
+      transition: transform 0.26s ease-out, opacity 0.26s.ease-out;
+      z-index: 50;
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+
+    .toast .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--success);
+      box-shadow: 0 0 10px rgba(74,222,128,0.9);
+    }
+
+    .toast.error .dot {
+      background: var(--error);
+      box-shadow: 0 0 10px rgba(248,113,113,0.9);
+    }
+
+    /* Footer */
+    footer {
+      padding: 0 0 12px;
+      display: flex;
+      justify-content: center;
+      font-size: 11px;
+      position: relative;
+      z-index: 5;
+    }
+
+    .footer-inner {
+      border-radius: 999px;
+      padding: 7px 16px;
+      background: rgba(10,10,18,0.97);
+      border: 1px solid rgba(75,85,99,0.9);
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 14px;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .footer-inner strong {
+      color: var(--gold);
+    }
+
+    @media (max-width: 600px) {
+      .footer-inner {
+        border-radius: 14px;
+        text-align: center;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-overlay"></div>
+  <div class="chess-grid"></div>
+  <div class="pieces-layer">
+    <div class="piece p1">♚</div>
+    <div class="piece p2">♛</div>
+    <div class="piece p3">♞</div>
+    <div class="piece p4">♜</div>
+  </div>
+
+  <!-- هيدر -->
+  <header>
+    <div class="brand">
+      <div class="brand-logo-mini">
+        <img src="logo-ctc.jpg" alt="شعار الكلية" />
+    </div>
+      <div class="brand-text">
+        <span>اتحاد طلبة كلية تقنيات الحاسوب</span>
+        <span>جامعة بنغازي · لوحة تحكم بطولة الشطرنج</span>
+      </div>
+    </div>
+    <div class="header-pill">
+      <span class="header-pill-dot"></span>
+      <span>Admin Access · CTC Chess</span>
+    </div>
+  </header>
+
+  <!-- المحتوى -->
+  <main>
+    <section class="layout">
+      <!-- بطاقة المعلومات -->
+      <article class="info-card">
+        <div class="info-inner">
+          <div class="badge-admin">
+            <span class="badge-dot"></span>
+            <span>وضع الأدمن · God Mode</span>
+          </div>
+
+          <div class="info-title" style="margin-top:10px;">
+            <h1>لوحة إدارة بطولة الشطرنج</h1>
+          </div>
+
+          <p class="info-text">
+            هذه الواجهة مخصّصة فقط لمسؤولي اتحاد الطلبة لتنظيم
+            <strong>بطولة الشطرنج لطلاب كلية تقنيات الحاسوب</strong>. من خلالها يمكن:
+          </p>
+
+          <ul class="info-list">
+            <li>عرض جميع اللاعبين المسجّلين ومراجعة بياناتهم.</li>
+            <li>تصدير قائمة المشاركين إلى ملف Excel لتنظيم الجداول.</li>
+            <li>متابعة أعداد المسجّلين ومراقبة اكتمال المقاعد.</li>
+          </ul>
+
+          <div class="steps-strip">
+            <div class="step">
+              <span class="icon">①</span>
+              <span>أدخل بيانات الأدمن بشكل صحيح.</span>
+            </div>
+            <div class="step">
+              <span class="icon">②</span>
+              <span>انتقل إلى لوحة التحكم وعرض المسجّلين.</span>
+            </div>
+            <div class="step">
+              <span class="icon">③</span>
+              <span>نظّم البطولة وكأنك تدير لوحة شطرنج حقيقية.</span>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- بطاقة تسجيل الدخول -->
+      <article class="login-card" id="loginCard">
+        <div class="login-inner">
+          <div class="login-header">
+            <div class="login-header-title">
+              <div>
+                <h2>تسجيل دخول الأدمن</h2>
+                <div class="login-sub">
+                  الوصول إلى البيانات الإدارية مخصّص فقط لمسؤولي اتحاد الطلبة المعتمدين.
+                </div>
+              </div>
+              <div class="shield-icon">🛡</div>
+            </div>
+          </div>
+
+          <form id="loginForm" autocomplete="off">
+            <div class="fields">
+              <div class="field">
+                <label for="username">اسم المستخدم</label>
+                <div class="input-wrap" data-icon="👤">
+                  <input id="username" type="text" placeholder="اسم المستخدم المخصص للأدمن" required />
+                </div>
+                <div class="hint">اسم المستخدم الحالي: يتم تزويده فقط لمسؤولي اتحاد الطلبة.</div>
+              </div>
+
+              <div class="field">
+                <label for="password">كلمة المرور</label>
+                <div class="input-wrap" data-icon="🔑">
+                  <input id="password" type="password" placeholder="أدخل كلمة المرور السرية" required />
+                </div>
+                <div id="capsWarning" class="caps-warning">تحذير: زر الـ Caps Lock مفعّل.</div>
+                <div class="hint">حافظ على سرية كلمة المرور، ولا تشاركها مع أي شخص غير مخوّل.</div>
+              </div>
+            </div>
+
+            <div class="meta-row">
+              <span>يمكنك الضغط على <span class="key-hint">Enter</span> بعد تعبئة الحقول.</span>
+              <button type="button" class="btn btn-secondary" onclick="window.location.href='index.html'">
+                العودة لصفحة تسجيل اللاعبين
+              </button>
+            </div>
+
+            <div class="buttons">
+              <button type="submit" class="btn btn-primary" id="loginBtn">
+                <span>♚</span>
+                <span id="loginText">دخول لوحة التحكم</span>
+              </button>
+
+              <p class="helper">
+                أي استخدام غير مصرح به للوصول إلى هذه الواجهة يُعد مخالفة للوائح اتحاد الطلبة.
+              </p>
+            </div>
+          </form>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <!-- Toast -->
+  <div id="toast" class="toast">
+    <div class="dot"></div>
+    <div id="toastMsg">تم تسجيل الدخول بنجاح</div>
+  </div>
+
+  <!-- Footer -->
+  <footer>
+    <div class="footer-inner">
+      <span>حقوق النشر &copy; 2025 <strong>اتحاد طلبة كلية تقنيات الحاسوب - بنغازي</strong></span>
+      <span>تصميم وتنفيذ: <strong>معتز عبدالله عطية</strong></span>
+    </div>
+  </footer>
+
+  <!-- JS: منطق تسجيل الدخول + Toast + كشف Caps Lock -->
+  <script>
+    const ADMIN_USERNAME = "admin";
+    const ADMIN_PASSWORD = "0944082052";
+
+    const loginForm = document.getElementById("loginForm");
+    const loginBtn = document.getElementById("loginBtn");
+    const loginText = document.getElementById("loginText");
+    const loginCard = document.getElementById("loginCard");
+
+    const toast = document.getElementById("toast");
+    const toastMsg = document.getElementById("toastMsg");
+    const toastDot = toast.querySelector(".dot");
+
+    const passwordInput = document.getElementById("password");
+    const capsWarning = document.getElementById("capsWarning");
+
+    function showToast(message, type = "success") {
+      if (type === "error") {
+        toast.classList.add("error");
+        toastDot.classList.add("error");
+      } else {
+        toast.classList.remove("error");
+        toastDot.classList.remove("error");
+      }
+      toastMsg.textContent = message;
+      toast.classList.add("show");
+      setTimeout(() => {
+        toast.classList.remove("show");
+      }, 3200);
+    }
+
+    // كشف الـ Caps Lock في حقل كلمة المرور
+    passwordInput.addEventListener("keydown", (e) => {
+      if (!e.getModifierState) return;
+      const caps = e.getModifierState("CapsLock");
+      capsWarning.style.display = caps ? "block" : "none";
+    });
+    passwordInput.addEventListener("keyup", (e) => {
+      if (!e.getModifierState) return;
+      const caps = e.getModifierState("CapsLock");
+      capsWarning.style.display = caps ? "block" : "none";
+    });
+
+    loginForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+
+      const username = document.getElementById("username").value.trim();
+      const password = document.getElementById("password").value.trim();
+
+      if (!username || !password) {
+        showToast("الرجاء إدخال اسم المستخدم وكلمة المرور.", "error");
+        loginCard.classList.add("shake");
+        setTimeout(() => loginCard.classList.remove("shake"), 250);
+        return;
+      }
+
+      // أنيميشن الضغط على الزر
+      loginBtn.classList.add("btn-press");
+      setTimeout(() => loginBtn.classList.remove("btn-press"), 200);
+
+      loginBtn.disabled = true;
+      loginText.textContent = "جاري التحقق...";
+
+      setTimeout(() => {
+        if (username === ADMIN_USERNAME && password === ADMIN_PASSWORD) {
+          showToast("تم تسجيل الدخول بنجاح، جاري فتح لوحة التحكم ✔", "success");
+          setTimeout(() => {
+            window.location.href = "admin-dashboard.html";
+          }, 1500);
+        } else {
+          showToast("بيانات الدخول غير صحيحة، تأكد من اسم المستخدم وكلمة المرور.", "error");
+          loginCard.classList.add("shake");
+          setTimeout(() => loginCard.classList.remove("shake"), 250);
+          loginBtn.disabled = false;
+          loginText.textContent = "دخول لوحة التحكم";
+        }
+      }, 600);
+    });
+  </script>
+</body>
+</html>
